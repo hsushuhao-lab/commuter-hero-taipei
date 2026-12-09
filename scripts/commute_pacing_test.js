@@ -156,3 +156,24 @@ test('the three delayed obsidian spikes stay on the ground positions warned befo
   game.handleCollisions();
   assert.ok(game.player.hp < hp);
 });
+
+test('terrain and the blinking hero stay visible above friendly attacks, with hostile shots in front', t => {
+  start('hardcore');
+  game.routeLineTimer = 0;
+  const order = [];
+  t.mock.method(game.level, 'renderBackgrounds', () => {});
+  t.mock.method(game.pm, 'render', () => order.push('terrain'));
+  t.mock.method(game.level, 'renderMonsters', () => order.push('monsters'));
+  t.mock.method(runtime.hud, 'render', () => {});
+  t.mock.method(runtime.particles, 'render', () => {});
+  t.mock.method(game.ctx, 'translate', x => {
+    if (x === 101 || x === 202) order.push(x);
+  });
+  t.mock.method(game.ctx, 'drawImage', () => order.push('hero'));
+  runtime.projectiles.reset();
+  runtime.projectiles.spawn({ isPlayer: false, x: 202, y: 560 });
+  runtime.projectiles.spawn({ isPlayer: true, x: 101, y: 560 });
+  game.player.invulnerableTimer = 0.2;
+  game.render();
+  assert.deepEqual(order, [101, 'terrain', 'monsters', 'hero', 202]);
+});

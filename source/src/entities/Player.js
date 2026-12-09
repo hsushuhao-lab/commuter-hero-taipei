@@ -1001,12 +1001,12 @@ unleashUltimate() {
   render(ctx) {
     if (!this.spriteSheet || !this.spriteSheet.complete) return;
 
-    // Blink when invulnerable
+    // Keep the foot position visible through invulnerability flashes.
+    ctx.save();
     if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer * 20) % 2 === 0) {
-      return;
+      ctx.globalAlpha *= 0.65;
     }
 
-    ctx.save();
     ctx.translate(this.x, this.y);
     ctx.scale(this.facing, 1);
 

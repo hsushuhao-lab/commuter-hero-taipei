@@ -250,9 +250,10 @@ export class ProjectileManager {
     }
   }
 
-  render(ctx) {
+  render(ctx, playerOwned) {
     ctx.save();
     for (let p of this.projectiles) {
+      if (playerOwned !== undefined && p.isPlayer !== playerOwned) continue;
       ctx.save();
       ctx.translate(p.x, p.y);
 

@@ -20,7 +20,7 @@ import { hud } from './ui/HUD.js';
 import { styleBibleUI } from './ui/StyleBible.js';
 import { introCinematic } from './ui/Intro.js';
 
-const GAME_BUILD_VERSION = "v9.10.1";
+const GAME_BUILD_VERSION = "v9.10.2";
 const GAME_BUILD = Object.freeze({ version: GAME_BUILD_VERSION, status: "PI_REVIEW_REQUIRED", sha: "source-dev", builtAt: "source" });
 if (typeof window !== "undefined") {
   window.__GAME_BUILD__ = window.__GAME_BUILD__ || GAME_BUILD;
@@ -1665,13 +1665,14 @@ updateVictoryRun(dt) {
       // 2. Camera World Viewport
       this.camera.apply(this.ctx);
 
+      projectiles.render(this.ctx, true);
       this.pm.render(this.ctx, this.camera);
       this.level.renderMonsters(this.ctx, this.camera);
       if (this.player.x >= 10400 || this.state === 'VICTORY_RUN' || this.state === 'VICTORY') {
         this.boss.render(this.ctx);
       }
       this.player.render(this.ctx);
-      projectiles.render(this.ctx);
+      projectiles.render(this.ctx, false);
       particles.render(this.ctx);
 
       this.camera.restore(this.ctx);

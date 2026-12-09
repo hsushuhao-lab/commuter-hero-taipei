@@ -4,7 +4,7 @@ import os
 import re
 from datetime import UTC, datetime
 
-BUILD_VERSION = "v9.10.0"
+BUILD_VERSION = "v9.10.1"
 base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 assets_dir = os.path.join(base_dir, 'assets')
 source_dir = os.path.join(base_dir, 'source')

@@ -94,3 +94,65 @@ test('vine whips travel along the warned lanes even if the Boss turns', () => {
   game.handleCollisions();
   assert(game.player.hp < hp, 'standing inside the whip should still cost HP');
 });
+
+test('a tap between frames fires once and a released movement key stops', t => {
+  const listeners = {};
+  t.mock.method(window, 'addEventListener', (type, callback) => { listeners[type] = callback; });
+  const input = new runtime.input.constructor();
+  for (const code of ['KeyE', 'KeyF', 'KeyS', 'ArrowRight']) {
+    const event = { code, preventDefault() {} };
+    listeners.keydown(event);
+    listeners.keyup(event);
+  }
+  assert.ok(input.isDashTriggered());
+  assert.ok(input.isUltTriggered());
+  assert.ok(input.isSkillTriggered());
+  assert.ok(!input.isRight());
+  input.endFrame();
+  assert.ok(!input.isDashTriggered() && !input.isUltTriggered() && !input.isSkillTriggered());
+});
+
+test('held movement and fire resume after the Boss entrance', t => {
+  start('chill');
+  t.mock.method(runtime.audio, 'playSkill', () => {});
+  const input = runtime.input;
+  input.keys.ArrowRight = input.keys.KeyS = true;
+  game.beginFinalBossIntro();
+  const x = game.player.x;
+  game.update(0.05);
+  assert.equal(game.player.x, x);
+  game.updateFinalBossIntro(game.finalBossIntroDuration);
+  assert.ok(input.isRight() && input.isSkillTriggered());
+  game.update(0.02);
+  assert.ok(game.player.x > x);
+});
+
+test('the three delayed obsidian spikes stay on the ground positions warned before firing', () => {
+  start('hardcore');
+  runtime.projectiles.reset();
+  const m = new runtime.Monster('obsidian', 1200, 560);
+  m.triggerAttackPhase2();
+  m.attackCooldownTimer = 0;
+  game.player.x = 1450;
+  game.player.y = 560;
+  m.update(0.02, game.player, game.pm.platforms);
+  assert.ok(m.isTelegraphing);
+  const warned = [110, 200, 290].map(offset => m.x + m.facing * offset);
+  m.x += 80;
+  game.player.x = m.x - 150;
+  m.update(m.telegraphDuration, game.player, game.pm.platforms);
+  runtime.projectiles.reset(); // The wave can leave the scene before the final spike.
+  m.x -= 150;
+  for (let i = 0; i < 3; i++) m.update(0.121, game.player, game.pm.platforms);
+  const spikes = runtime.projectiles.projectiles.filter(p => p.type === 'vine');
+  assert.deepEqual(spikes.map(p => p.x), warned);
+  runtime.projectiles.projectiles = [spikes[0]];
+  game.player.x = spikes[0].x + 48;
+  game.player.y = spikes[0].y + 35;
+  const hp = game.player.hp;
+  game.handleCollisions();
+  assert.equal(game.player.hp, hp);
+  game.player.x = spikes[0].x;
+  game.handleCollisions();
+  assert.ok(game.player.hp < hp);
+});

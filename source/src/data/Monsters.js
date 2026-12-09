@@ -186,7 +186,7 @@ export const MONSTER_TYPES = {
     contactDamage: 24,
     attackDamage: 24,      // v9.7.1 P1: v9.6 baseline (rebalanced from 30 for survivability)
     attackCooldown: 2.1,
-    telegraphDuration: 0.40,
+    telegraphDuration: 0.60,
     asset: 'assets/monster_obsidian.png',
     assetP2: 'assets/monster_obsidian.png',
     color: '#3949AB',

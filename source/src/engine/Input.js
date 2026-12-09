@@ -61,7 +61,6 @@ export class InputManager {
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
-      this.justPressedKeys[e.code] = false;
     });
 
     window.addEventListener('blur', () => {

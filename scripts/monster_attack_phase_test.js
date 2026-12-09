@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const assert = require('assert');
+const { mock } = require('node:test');
 
 console.log('--- RUNNING MONSTER ATTACK PHASE SYSTEM TEST ---');
 
@@ -68,6 +69,18 @@ function test(name, fn) {
 }
 
 const monsterKeys = ['blue', 'red', 'pink', 'ice', 'grape', 'yellow', 'obsidian'];
+
+function checkCappedBurst(monster, shotCount) {
+  projectiles.reset();
+  const spawn = mock.method(projectiles, 'spawn');
+  try {
+    monster.executeAttack();
+    assert.strictEqual(spawn.mock.callCount(), shotCount, 'full attack pattern');
+    assert.strictEqual(projectiles.projectiles.length, Math.min(3, shotCount), 'visible projectile cap');
+  } finally {
+    spawn.mock.restore();
+  }
+}
 
 test('1. Strict Cancellation of Cosmetic Transformation: All 7 monsters retain imageP1 in Phase 2', () => {
   monsterKeys.forEach(mKey => {
@@ -132,9 +145,7 @@ test('5. Purple Grape Attack Upgrade: 3 lobbed poison orbs in P1 vs 5 in P2', ()
   assert.strictEqual(projectiles.projectiles.length, 3, 'Grape P1 should spawn 3 lobbed orbs');
 
   m.triggerAttackPhase2();
-  projectiles.reset();
-  m.executeAttack();
-  assert.strictEqual(projectiles.projectiles.length, 5, 'Grape P2 should spawn 5 lobbed orbs');
+  checkCappedBurst(m, 5);
 });
 
 test('6. Blue Drop Attack Upgrade: 2 water cutters in P1 vs 3 cutters + vortex in P2', () => {
@@ -152,14 +163,10 @@ test('6. Blue Drop Attack Upgrade: 2 water cutters in P1 vs 3 cutters + vortex i
 test('7. Yellow Blossom & Obsidian Core Attack Upgrades', () => {
   // Yellow
   const y = new Monster('yellow', 1000, 500);
-  projectiles.reset();
-  y.executeAttack();
-  assert.strictEqual(projectiles.projectiles.length, 5, 'Yellow P1 should spawn 5 projectiles');
+  checkCappedBurst(y, 5);
 
   y.triggerAttackPhase2();
-  projectiles.reset();
-  y.executeAttack();
-  assert.strictEqual(projectiles.projectiles.length, 8, 'Yellow P2 should spawn 8-way circular burst');
+  checkCappedBurst(y, 8);
 
   // Obsidian
   const obs = new Monster('obsidian', 1000, 500);

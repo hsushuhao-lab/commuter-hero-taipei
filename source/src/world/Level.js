@@ -354,12 +354,12 @@ export class Level {
     this.pm.addItem('coffee', 12680, 320);
 
     // S4 Monsters
-    this.spawnMonsterOnGround('obsidian', 10800);
+    this.spawnMonsterOnGround('ice', 10800);
     this.spawnMonsterOnPlatform('red', 11050);
     this.spawnMonsterOnGround('obsidian', 11350);
     this.spawnFlyingMonster('grape', 11500, 240);
     this.spawnMonsterOnPlatform('yellow', 11650);
-    this.spawnMonsterOnGround('ice', 12350);
+    this.spawnMonsterOnGround('obsidian', 12350);
     this.spawnMonsterOnPlatform('red', 12680);
     this.spawnMonsterOnGround('blue', 12950);
     this.spawnFlyingMonster('pink', 13200, 220);

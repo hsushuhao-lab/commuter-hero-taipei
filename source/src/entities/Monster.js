@@ -52,6 +52,7 @@ export class Monster {
     this.turnaroundTimer = 0;
     this.attackPermission = true;
     this.telegraphStartAllowed = true;
+    this.groundStrike = null;
 
     // Visual & State
     this.isDead = false;
@@ -82,6 +83,7 @@ export class Monster {
       this.attackCooldown = this.config.attackCooldown * 0.5;
     }
     this.telegraphDuration = Math.max(0.30, (this.config.telegraphDuration || 0.40) * 0.85);
+    if (this.typeKey === 'obsidian') this.isTelegraphing = false; // Telegraph the new three-spike pattern in full.
 
     particles.emitHitSparks(this.x, this.y - 20, '#FFD700', 16);
     particles.emitHitSparks(this.x, this.y - 20, this.config.color, 14);
@@ -322,12 +324,21 @@ export class Monster {
         if (this.attackCooldownTimer <= 0 && this.attackPermission && this.telegraphStartAllowed) {
           this.isTelegraphing = true;
           this.telegraphTimer = 0;
+          if (this.typeKey === 'obsidian') this.groundStrike = this.planGroundStrike();
           audio.playTelegraph();
         }
       }
     } else {
       this.isTelegraphing = false;
     }
+  }
+
+  planGroundStrike() {
+    const enhanced = this.attackPhase === 2;
+    return {
+      x: this.x + this.facing * 25, y: this.y, dir: this.facing, range: enhanced ? 520 : 360,
+      spikes: (enhanced ? [110, 200, 290] : [140]).map(offset => this.x + this.facing * offset)
+    };
   }
 
   executeAttack(player) {
@@ -542,30 +553,31 @@ export class Monster {
       // 玄晶葉衛:
       // Phase 1: 地面晶刺突起 (地面震波 + 1道突刺地刺，中等傷害)
       // Phase 2: 密集晶刺陣 (大範圍強烈地震波 + 3道前進突刺晶刺陣，高傷害)
+      const strike = this.groundStrike || this.planGroundStrike();
+      this.groundStrike = null;
       projectiles.spawn({
         isPlayer: false,
         type: 'pan_wave',
-        x: spawnX,
-        y: this.y,
-        vx: dir * (isP2 ? 320 : 260),
+        x: strike.x,
+        y: strike.y,
+        vx: strike.dir * (isP2 ? 320 : 260),
         vy: 0,
-        maxDistance: isP2 ? 520 : 360,
+        maxDistance: strike.range,
         width: isP2 ? 68 : 56,
         height: 48,
         color: '#3949AB',
         damage: this.attackDamage,
         life: 1.6
       });
-      const spikeDistances = isP2 ? [110, 200, 290] : [140];
-      spikeDistances.forEach((dist, idx) => {
+      strike.spikes.forEach((x, idx) => {
         this.delayedSpawns.push({
           delay: 0.12 * (idx + 1),
           spawn: () => {
             projectiles.spawn({
               isPlayer: false,
               type: 'vine',
-              x: this.x + dir * dist,
-              y: this.y,
+              x,
+              y: strike.y,
               vx: 0,
               vy: -360,
               maxDistance: 300,
@@ -741,10 +753,20 @@ export class Monster {
       ctx.stroke();
     }
     else if (this.typeKey === 'obsidian') {
-      // Ground danger tremor zone + spike marker
+      const strike = this.groundStrike || this.planGroundStrike();
+      ctx.globalAlpha = Math.max(0.65, alpha);
+      ctx.strokeStyle = '#FFE197';
       ctx.lineWidth = 3;
-      const zoneW = 340;
-      ctx.strokeRect(dir > 0 ? this.x : this.x - zoneW, this.y - 12, zoneW, 24);
+      ctx.strokeRect(strike.x, strike.y - 8, strike.dir * strike.range, 8);
+      for (const x of strike.spikes) {
+        ctx.beginPath();
+        ctx.moveTo(x - 15, strike.y - 9);
+        ctx.lineTo(x, strike.y - 36);
+        ctx.lineTo(x + 15, strike.y - 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
     }
     else if (this.typeKey === 'transit') {
       // Transit beam direct laser line

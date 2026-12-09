@@ -485,9 +485,11 @@ export class ProjectileManager {
       }
       else if (p.type === 'vine') {
         // v9.9.3 Organic thorn-vine strike: curved stalk + barbs + luminous tip.
-        const h = Math.max(34, p.height);
-        const w = Math.max(16, p.width);
+        const horizontal = p.attackType === 'vine_whip';
+        const h = horizontal ? p.width : Math.max(34, p.height);
+        const w = horizontal ? p.height : Math.max(16, p.width);
         ctx.save();
+        if (horizontal) ctx.rotate(Math.sign(p.vx) * Math.PI / 2);
         ctx.shadowColor = p.bossGlow ? (p.attackPhase === 2 ? '#FF2BD6' : '#00F5D4') : '#66BB6A';
         ctx.shadowBlur = p.bossGlow ? 20 : 10;
         ctx.lineCap = 'round';

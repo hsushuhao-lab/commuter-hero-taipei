@@ -15,6 +15,7 @@ export class HUD {
   constructor() {
     this.totalGameTime = 180; // 180 秒倒數 (3分鐘)
     this.timeRemaining = 180;
+    this.usingKeyboard = typeof navigator !== 'undefined' && navigator.maxTouchPoints === 0;
     this.score = 0;
 
     // Anime Cut-in State
@@ -242,7 +243,7 @@ export class HUD {
     this.calculateEvaluation(player, true);
   }
 
-  render(ctx, player, boss, level, camera) {
+  render(ctx, player, boss, level, camera, showControls = true) {
     this.updateLayout();
     const vw = camera.viewportWidth;
     const vh = camera.viewportHeight;
@@ -266,7 +267,10 @@ export class HUD {
     }
 
     // --- 4. Mobile Touch Controls ---
-    this.renderMobileTouchUI(ctx, player, vw, vh);
+    if (showControls) {
+      if (!this.usingKeyboard) this.renderMobileTouchUI(ctx, player, vw, vh);
+      this.renderPauseButton(ctx);
+    }
 
     // --- 5. Victory / Game Over Screen ---
     if (this.isVictory) {
@@ -348,6 +352,7 @@ export class HUD {
     const status = [];
     if (player.invulnerableTimer > 0) status.push(`防護 ${player.invulnerableTimer.toFixed(1)}s`);
     if (player.dashCooldown <= 0) status.push('衝刺 READY');
+    if (this.usingKeyboard && player.hasUnlockedUlt) status.push(player.ultCooldown > 0 ? '大招 ' + Math.ceil(player.ultCooldown) + 's' : '大招 F');
     if (player.isUlting && player.ultPhase === 'WINDUP') status.push('ULT WIND-UP');
     ctx.fillStyle = status.length ? '#69F0AE' : 'rgba(255,255,255,0.48)';
     ctx.font = 'bold 9px sans-serif';
@@ -369,7 +374,7 @@ export class HUD {
     const stageX = 654;
     ctx.fillStyle = '#FFE082';
     ctx.font = 'bold 11px "PingFang SC", sans-serif';
-    ctx.fillText(curStage.name, stageX, 30, 178);
+    ctx.fillText(curStage.stop, stageX, 30, 178);
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.font = '9px "PingFang SC", sans-serif';
     ctx.fillText(curStage.subtitle || '', stageX, 45, 178);
@@ -392,14 +397,14 @@ export class HUD {
     // Boss Name & Phase (v9.7.1 8800 HP staged bar)
     ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'center';
-    let title = '【PHASE 1：晨霧守護態】松德院區門前・夢影巨花王 (HP 3600)';
+    let title = '夢影巨花王　／　晨霧守護態';
     let barColor = '#E91E63';
 
     if (boss.isTransforming) {
       title = '🌹【變身中・100%無敵】PHASE 2：狂暴盛開！';
       barColor = '#FF1744';
     } else if (boss.phase === 2) {
-      title = '🌹【PHASE 2：狂暴盛開態】松德院區門前・夢影巨花王 (HP 3050)';
+      title = '夢影巨花王　／　狂暴盛開態';
       if (boss.isRaging) {
         title += ' 🔥 狂怒爆發！';
       }
@@ -417,15 +422,14 @@ export class HUD {
     ctx.strokeRect(barX, barY, barW, barH);
 
     // HP Fill
-    const maxHp = boss.phase === 2 ? 3050 : 3600;
-    const ratio = Math.max(0, boss.hp / (boss.maxHp || maxHp));
+    const ratio = Math.max(0, boss.hp / boss.maxHp);
     ctx.fillStyle = barColor;
     ctx.fillRect(barX, barY, barW * ratio, barH);
 
     // Numeric HP
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 10px monospace';
-    ctx.fillText(`${Math.ceil(boss.hp)} / ${boss.maxHp || maxHp}`, vw / 2, barY + 11);
+    ctx.fillText(`${Math.ceil(boss.hp)} / ${boss.maxHp}`, vw / 2, barY + 11);
 
     ctx.restore();
   }
@@ -730,7 +734,10 @@ export class HUD {
     ctx.fillText(isUltUnlocked ? (ultReady ? '大招' : 'CD') : '🔒', 0, 0);
     ctx.restore();
 
-    // Top-Left Pause Button
+    ctx.restore();
+  }
+
+  renderPauseButton(ctx) {
     const pb = this.btnPause;
     ctx.save();
     ctx.fillStyle = pb.isPressed ? 'rgba(255, 215, 0, 0.4)' : 'rgba(0, 0, 0, 0.45)';
@@ -745,8 +752,6 @@ export class HUD {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('⏸ 暫停', pb.x + pb.w / 2, pb.y + pb.h / 2);
-    ctx.restore();
-
     ctx.restore();
   }
 
@@ -842,7 +847,7 @@ export class HUD {
     ctx.fillText(`全程路線：象山捷運站 ➔ 松德院區 (18,000px)`, statsX, cy - 73);
     ctx.fillText(`剩餘時間：${Math.ceil(this.timeRemaining)} 秒 (3分滿載) | 體力：${Math.ceil(player.hp)} / ${player.maxHp}`, statsX, cy - 51);
     ctx.fillText(`收集金幣：${player.coins} 枚 | 墜崖失誤：${player.fallCount || 0} 次`, statsX, cy - 29);
-    ctx.fillText(`雙階巨花王：夢境安撫態(3600) + 狂暴盛開態(3050) 討伐確認`, statsX, cy - 7);
+    ctx.fillText('晨霧散了，松德的早班準時接上。', statsX, cy - 7);
 
     // Rank — centered
     ctx.fillStyle = '#FFD700';

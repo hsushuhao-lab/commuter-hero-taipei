@@ -9,6 +9,13 @@
 import { audio } from '../engine/Audio.js';
 import { particles } from '../entities/Particles.js';
 
+// Stone at the station, brick awnings in the lanes, timber in the park,
+// retaining walls on the slope and green glazed tile at Songde.
+const WALKWAY_MATERIALS = [
+  ['#344D52', '#A5BDBC'], ['#774E41', '#D5AA83'], ['#554A39', '#C7AE80'],
+  ['#535B53', '#C0C2A5'], ['#31585A', '#A3CBBA']
+];
+
 export class PlatformManager {
   constructor() {
     this.platforms = [];
@@ -21,10 +28,6 @@ export class PlatformManager {
     this.imgCoin.src = 'assets/item_coin.png';
     this.imgCoffee = new Image();
     this.imgCoffee.src = 'assets/item_coffee.png';
-    this.imgBrick = new Image();
-    this.imgBrick.src = 'assets/tile_brick.png';
-    this.imgGround = new Image();
-    this.imgGround.src = 'assets/tile_ground.png';
     this.imgClockMachine = new Image();
     this.imgClockMachine.src = 'assets/prop_clock_machine.png';
   }
@@ -110,26 +113,22 @@ export class PlatformManager {
       // Frustum culling
       if (p.x + p.w < camera.x - 50 || p.x > camera.x + camera.viewportWidth + 50) continue;
 
-      // Platform Base Body (At least 20px thick)
-      ctx.fillStyle = p.type === 'stone' ? '#37474F' : '#4E342E';
+      const district = Math.max(0, Math.min(4, Math.floor(p.x / 3500)));
+      const [body, edge] = WALKWAY_MATERIALS[district];
+      ctx.fillStyle = body;
       ctx.fillRect(p.x, p.y, p.w, p.h);
-
-      // Tile texture repeating if loaded
-      const tileImg = p.type === 'stone' ? this.imgGround : this.imgBrick;
-      if (tileImg.complete && tileImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(p.x, p.y, p.w, p.h);
-        ctx.clip();
-        const patSize = 48;
-        for (let tx = p.x; tx < p.x + p.w; tx += patSize) {
-          ctx.drawImage(tileImg, tx, p.y, patSize, patSize);
-        }
-        ctx.restore();
+      const joint = district === 2 ? 22 : 48;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.23)';
+      for (let x = p.x + joint; x < p.x + p.w - 2; x += joint) {
+        ctx.fillRect(x, p.y + 4, 2, p.h - 8);
+      }
+      if (p.type === 'brick') {
+        ctx.fillStyle = 'rgba(255, 247, 209, 0.16)';
+        ctx.fillRect(p.x + 4, p.y + 9, p.w - 8, 2);
       }
 
       // Top Highlight Line (4~5px, 30% higher lightness)
-      ctx.fillStyle = p.type === 'stone' ? '#78909C' : '#8D6E63';
+      ctx.fillStyle = edge;
       ctx.fillRect(p.x, p.y, p.w, 4);
 
       // Top Edge White Specular Glint (1px)
@@ -156,11 +155,13 @@ export class PlatformManager {
           ctx.fillStyle = abyssGrad;
           ctx.fillRect(rx - 10, p.y + 4, 25, 90);
 
-          // Cracked edge hazard lines
-          ctx.fillStyle = '#FF9800';
-          ctx.fillRect(rx - 10, p.y, 10, 4);
-          ctx.fillStyle = '#263238';
-          ctx.fillRect(rx - 5, p.y, 5, 4);
+          // A strip of yellow tactile paving marks the take-off side of every gap.
+          ctx.fillStyle = '#F1BB53';
+          ctx.fillRect(rx - 60, p.y, 60, 9);
+          ctx.fillStyle = '#79502E';
+          for (let x = rx - 55; x < rx; x += 10) {
+            ctx.fillRect(x, p.y + 2, 4, 4);
+          }
           ctx.restore();
         }
 

@@ -1,5 +1,12 @@
 # 《08點上班大作戰：通勤英雄篇》
-## —— 象山晨衝・奔向松德（v9.9.8 Yu Balance + Config Cleanup）——
+## 逆風花信（v9.10.0）
+
+07:57，花瓣逆著風飄到象山。選一位英雄沿著花瓣找出源頭，與另外兩人在松德會合。直接用瀏覽器開啟根目錄的 `index.html` 即可試玩。
+
+- Chill 的 30 幣共振強化英雄。Hard-Core 的既有怪獸會追擊，至松德路坡道才提高同時攻擊數。兩種模式都保留五站路線與雙階段 Boss。
+- Boss 兩條血為 2800／2400。變身後有 1.2 秒的準備時間，接著隨剩餘體力加快攻勢。藤鞭沿預告的高度和方向掃出。
+- 虎林公園使用新繪的雨晨場景。每位英雄沿途有自己的對白，月台黃線標出跳坑起點。禹志晨的傘針每發 28 傷，掉坑一次扣 1 秒。
+- 可用 `node --test scripts/commute_pacing_test.js` 重跑共振、重試、墜落與 Boss 預警測試。`node scripts/test_all_3_heroes.js chill` 和 `node scripts/test_all_3_heroes.js hardcore` 會各跑三位英雄的完整路線。
 
 > **🌐 正式公開站**：https://hsushuhao-lab.github.io/commuter-hero-taipei/
 >
@@ -70,7 +77,7 @@ PI 已於 2026-09-15 完成 browser 實機驗收：Shakira 大招與三人 Victo
 ### Yu｜風之通勤者・準時守護者
 
 - 速度：`358`
-- 小招：雨傘機關槍，`18` damage，CD `0.25s`
+- 小招：雨傘機關槍，`28` damage，CD `0.25s`
 - 大招：三波雨傘風浪，nominal `516`，CD `6.0s`
 - 定位：仍為最快移動；降低射速後偏向穩定持續壓制
 
@@ -92,10 +99,10 @@ PI 已於 2026-09-15 完成 browser 實機驗收：Shakira 大招與三人 Victo
 
 ## Boss：夢影巨花王
 
-- Phase 1 HP：`3600`
-- Phase 2 HP：`3050`
+- Phase 1 HP：`2800`
+- Phase 2 HP：`2400`
 - 攻擊：Petal Barrage、Dream Bubble、Vine Whip、Crossfire、Bloom Burst
-- 維持 v9.8.4 已接受的 cadence / density、telegraph 與 safe sectors。
+- 第二階段的一般出招間隔從 0.82 秒漸縮，Chill 最快 0.64 秒，Hard-Core 最快 0.48 秒。
 
 ---
 

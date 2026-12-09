@@ -8,7 +8,14 @@ export const CHARACTERS = {
     id: 'yu',
     name: '禹志晨',
     title: '風之通勤者・準時守護者',
-    role: '密集火力 / 雨傘機關槍',
+    role: '折傘偏轉敵彈・快步開路',
+    routeLines: [
+      '你們帶後面的人走，我去看哪條路還通。',
+      '豆漿店的蒸氣往東，花瓣卻往西。',
+      '傘借你。看，花瓣是從坡上吹下來的。',
+      '看到院區了。你們到門口就喊我。',
+      '找到源頭了。那扇門後面就是大廳。'
+    ],
     desc: '任職於松德院區的行政專案管理師。個性沉著細心，隨身攜帶抗風折傘。上班路程即使颳風下雨，也能以抗風折傘進行高頻率機關槍掃射壓制。',
     quote: '「只要步伐夠快，風雨也追不上準時的決心！」',
     portrait: 'assets/hero_yu_portrait.png',
@@ -36,11 +43,11 @@ export const CHARACTERS = {
       name: '雨傘機關槍',
       key: 'S / J',
       cooldown: 0.25,
-      damage: 18,           // Boss-zone runtime raises this to 22; Phase II retains 1.25x
+      damage: 28,
       range: 480,           // 射程 480px
       bulletSpeed: 750,
       deflectRadius: 180,   // 傘尖偏轉近身敵彈
-      desc: '展開折傘連續發射針狀風刃機關槍（CD 0.25s，每發 18 傷），以中高頻率提供持續壓制。'
+      desc: '每 0.25 秒射出一道 28 傷的傘針。貼近的敵彈會被傘風吹散。'
     },
     ult: {
       name: '準時衝刺・逆風傘幕',
@@ -60,7 +67,14 @@ export const CHARACTERS = {
     id: 'shakira',
     name: '夏奇拉',
     title: '元氣甜心・美乃滋召喚師',
-    role: '真正遠程 DPS / 活力輔助',
+    role: '遠距雙彈・蛋浪回血',
+    routeLines: [
+      '早餐我拿著！我們約在松德門口碰面。',
+      '老闆，三份蛋餅先寄著，打完卡回來拿！',
+      '欸，連水裡的花瓣都在往上游漂。',
+      '再過這個坡就到了。三份早餐，一個都別少。',
+      '就是這朵花！難怪整條街都睡眼惺忪。'
+    ],
     desc: '身穿薰衣草紫 T-shirt 的熱血青年，胸前印著金色皇冠與 Oeuf Mayo!。最愛台北早餐店的半熟蛋與流心美乃滋，將早餐能量化為奇幻魔法。',
     quote: '「把美味的元氣，變成前進的力量！元氣加滿，出發～！」',
     portrait: 'assets/hero_shakira_portrait.png',
@@ -115,7 +129,14 @@ export const CHARACTERS = {
     id: 'sandra',
     name: '珊卓澎',
     title: '熱血主廚・平底鍋戰神',
-    role: '極速游擊 / Phase II 遠程飛鍋爆發',
+    role: '鍋氣擊退・飛鍋爆發',
+    routeLines: [
+      '我來開路。聽到鍋聲，就往松德門口走！',
+      '豆漿還滾著，老闆倒打起瞌睡了。怪了。',
+      '雨敲鍋底這麼響，怎麼連鳥都沒醒？',
+      '上頭那股花香太濃了。鍋給我，快到啦！',
+      '好大一朵。來，給你一聲早安！'
+    ],
     desc: '圍著滿版海鸚鵡 (Puffin) 圍裙的霸氣料理達人。手持厚重鑄鐵平底鍋，以狂暴的熱炒鍋氣與新鮮番茄、青花菜擊飛一切通勤阻礙。',
     quote: '「上班打卡如同熱鍋搶秒，火候到位，沒人能擋我的路！」',
     portrait: 'assets/hero_sandra_portrait.png',

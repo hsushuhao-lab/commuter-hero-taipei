@@ -889,11 +889,6 @@ unleashUltimate() {
         this.isDead = true;
       }
       this.fallTimePenalty = (this.fallTimePenalty || 0) + 1.0;
-      if (typeof hud !== 'undefined' && hud && hud.timeRemaining) {
-        hud.timeRemaining = Math.max(0, hud.timeRemaining - 1.0);
-      } else if (typeof window !== 'undefined' && window.hud && window.hud.timeRemaining) {
-        window.hud.timeRemaining = Math.max(0, window.hud.timeRemaining - 1.0);
-      }
       this.fallRecoveryTimer = 0.8;
       this.x = this.safeCheckpointX || 220;
       this.y = this.safeCheckpointY || 520;

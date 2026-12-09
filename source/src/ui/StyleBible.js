@@ -42,7 +42,8 @@ export class StyleBibleUI {
 
     for (let i = 0; i < 13; i++) {
       const img = new Image();
-      img.src = `assets/art_bible_${String(i).padStart(2, '0')}.jpg`;
+      const path = `assets/art_bible_${String(i).padStart(2, '0')}.jpg`;
+      img.src = typeof ASSETS === 'undefined' ? path : ASSETS[path];
       this.artSheetImgs.push(img);
     }
   }
@@ -173,15 +174,15 @@ export class StyleBibleUI {
     ctx.font = '12px sans-serif';
     ctx.fillStyle = '#CFD8DC';
     const heroes = [
-      '1. 禹志晨【雨傘機關槍】：三人最慢，以高射速、低單發傷害的傘針持續壓制前方敵人。',
-      '2. 夏奇拉【蛋能雙彈】：第二快，以遠程雙蛋與範圍濺射造成三人最高小招傷害。',
-      '3. 珊卓澎【平底鍋揮舞】：三人最快，以短距離弧擊與強力擊退完成游擊。'
+      '禹志晨跑得最快。折傘連射時也會吹散身旁的敵彈，適合帶頭開路。',
+      '夏奇拉步伐最慢。雙蛋可以隔著平台攻擊，大招還能回血、撐起護盾。',
+      '珊卓澎用鍋氣把敵人推出落腳點。共振後，飛鍋可以從遠處打進花陣。'
     ];
     heroes.forEach((h, i) => ctx.fillText(h, x, y + 22 + i * 22));
 
     ctx.font = 'bold 14px sans-serif';
     ctx.fillStyle = '#FF80AB';
-    ctx.fillText('八大晨間怪獸與二階段進化 (30 金幣全體怪獸進化)', x, y + 115);
+    ctx.fillText('通勤怪獸與夢影巨花王', x, y + 115);
 
     ctx.font = '11px sans-serif';
     ctx.fillStyle = '#CFD8DC';
@@ -204,8 +205,8 @@ export class StyleBibleUI {
     ctx.fillStyle = '#CFD8DC';
     const steps = [
       '【15 枚金幣】英雄永久解鎖全屏大招：零消耗、解鎖後無限施放僅受冷卻限制！',
-      '【30 枚金幣】全體怪獸二階段進化：現存與後續怪獸切換 Phase 2 外觀，速度與傷害同步強化！',
-      '【60 枚金幣】Boss 提早進入 Phase 2 狂暴盛開態：稀有掉落物雙倍，難度與爽度推向極致！'
+      '【30 枚金幣】英雄提升體力與火力。Hard-Core 的沿途怪獸開始追擊，進入坡道後可聯手進攻。',
+      '【60 枚金幣】巨花王的花瓣加速。打空第一條血後，牠才會變身。'
     ];
     steps.forEach((s, i) => ctx.fillText(s, x, y + 24 + i * 24));
 

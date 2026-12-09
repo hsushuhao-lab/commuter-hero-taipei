@@ -2,7 +2,7 @@
  * Dedicated Boss Entrance, True Two-Phase & Outro Test (boss_intro_outro_test.js)
  * Validates:
  * 1. Boss entrance cinematic: ground tremor, announcement banner, camera shake at x >= 14750
- * 2. True Two-Phase HP: P1 HP = 2800, P2 HP = 3600 (Total 6400 HP)
+ * 2. True Two-Phase HP: P1 HP = 2800, P2 HP = 2400 (Total 5200 HP)
  * 3. Consistent race language & voice lines for Phase 1 and Phase 2
  * 4. Phase transition animation: 2.8s invulnerable transformation freeze
  * 5. Outro sequence: Boss defeat -> companions arrive -> dialogue -> triple punch -> Rank evaluation
@@ -68,14 +68,14 @@ function test(name, fn) {
   }
 }
 
-test('1. Boss HP & Two-Phase Specifications: P1 HP = 3600, P2 HP = 3050 (Total 6650)', () => {
-  assert.strictEqual(BOSS_CONFIG.phase1Hp, 3600);
-  assert.strictEqual(BOSS_CONFIG.phase2Hp, 3050);
+test('1. Boss HP & Two-Phase Specifications: P1 HP = 2800, P2 HP = 2400 (Total 5200)', () => {
+  assert.strictEqual(BOSS_CONFIG.phase1Hp, 2800);
+  assert.strictEqual(BOSS_CONFIG.phase2Hp, 2400);
   assert.strictEqual(BOSS_CONFIG.transformDuration, 2.8);
 
   const boss = new Boss();
-  assert.strictEqual(boss.hp, 3600);
-  assert.strictEqual(boss.maxHp, 3600);
+  assert.strictEqual(boss.hp, 2800);
+  assert.strictEqual(boss.maxHp, 2800);
   assert.strictEqual(boss.phase, 1);
 });
 
@@ -85,7 +85,7 @@ test('2. Boss Voice Lines & Phase Identity', () => {
   assert(boss.config.voiceLines.p2Transform.includes('夢境'), 'P2 line should include 夢境');
 });
 
-test('3. Boss Entrance Trigger at x >= 14750 (Camera Shake & Banner)', () => {
+test('3. Boss entrance locks the camera and pauses the clock', () => {
   const game = new Game();
   game.startGame();
   game.levelIntroTimer = 0;
@@ -98,18 +98,23 @@ test('3. Boss Entrance Trigger at x >= 14750 (Camera Shake & Banner)', () => {
   // Cross into arena threshold (x >= 14750)
   game.player.x = 14760;
   game.update(0.016);
-  assert.strictEqual(game.bossEntranceDone, true, 'Boss entrance should be triggered');
-  assert(game.milestoneBanner && game.milestoneBanner.includes('巨花王現身'), 'Milestone banner should announce Boss entrance');
-  assert(game.camera.shakeTimer > 0, 'Camera should shake during boss entrance');
+  assert.strictEqual(game.state, 'FINAL_BOSS_INTRO');
+  const remaining = hud.timeRemaining;
+  game.update(1);
+  assert.strictEqual(game.camera.shakeTimer, 0);
+  assert.strictEqual(hud.timeRemaining, remaining);
+  game.update(game.finalBossIntroDuration);
+  assert.strictEqual(game.bossEntranceDone, true);
+  assert.strictEqual(game.state, 'PLAYING');
 });
 
 test('4. True Two-Phase Transition & Invulnerability (2.8s freeze)', () => {
   const boss = new Boss();
   assert.strictEqual(boss.phase, 1);
-  assert.strictEqual(boss.hp, 3600);
+  assert.strictEqual(boss.hp, 2800);
 
   // Deplete Phase 1 HP
-  boss.takeDamage(3600);
+  boss.takeDamage(2800);
   assert.strictEqual(boss.phase, 1);
   assert.strictEqual(boss.isTransforming, true, 'Boss must enter isTransforming state');
   assert.strictEqual(boss.hp, 0);
@@ -122,8 +127,8 @@ test('4. True Two-Phase Transition & Invulnerability (2.8s freeze)', () => {
   boss.update(2.9, new Player('yu'), { shake: () => {}, x: 0 });
   assert.strictEqual(boss.isTransforming, false, 'Transformation should complete');
   assert.strictEqual(boss.phase, 2, 'Boss must advance to Phase 2');
-  assert.strictEqual(boss.hp, 3050, 'Phase 2 HP must be 5200');
-  assert.strictEqual(boss.maxHp, 3050, 'Phase 2 maxHp must be 5200');
+  assert.strictEqual(boss.hp, 2400, 'Phase 2 HP must be 2400');
+  assert.strictEqual(boss.maxHp, 2400, 'Phase 2 maxHp must be 2400');
 });
 
 test('5. Complete Outro Flow: Boss Defeat -> Companions -> Triple Punch -> 180s Evaluation', () => {

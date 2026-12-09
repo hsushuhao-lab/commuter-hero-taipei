@@ -56,6 +56,9 @@ console.log('================================================================');
 console.log('=== COMMUTER HERO v9.8.1 - 3-HERO FULL END-TO-END VERIFICATION ===');
 console.log('================================================================\n');
 
+const [mode = 'hardcore', seedOffset = '0'] = process.argv.slice(2);
+assert(['hardcore', 'chill'].includes(mode));
+assert(Number.isSafeInteger(Number(seedOffset)));
 const heroes = ['yu', 'shakira', 'sandra'];
 const results = {};
 const allDamageEvents = [];
@@ -79,10 +82,11 @@ heroes.forEach(charId => {
   projectiles.reset();
   particles.reset();
   hud.reset();
-  randomState = ({ yu: 101, shakira: 202, sandra: 303 }[charId]);
+  randomState = { yu: 101, shakira: 202, sandra: 303 }[charId] + Number(seedOffset);
   simulatedMilliseconds = 1000;
 
   const game = new Game();
+  game.selectGameMode(mode);
   game.selectedCharId = charId;
   game.startGame();
   window.activeGame = game;

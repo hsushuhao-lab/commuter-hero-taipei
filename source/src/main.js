@@ -10,17 +10,18 @@ import { Camera } from './engine/Camera.js';
 import { input } from './engine/Input.js';
 import { Player } from './entities/Player.js';
 import { Boss } from './entities/Boss.js';
+import { Monster } from './entities/Monster.js';
 import { projectiles } from './entities/Projectiles.js';
 import { particles } from './entities/Particles.js';
 import { PlatformManager } from './world/Platforms.js';
 import { Level, STAGES } from './world/Level.js';
-import { MONSTER_TYPES as MONSTERS, BOSS_CONFIG } from './data/Monsters.js';
+import { MONSTER_TYPES, MONSTERS, BOSS_CONFIG } from './data/Monsters.js';
 import { hud } from './ui/HUD.js';
 import { styleBibleUI } from './ui/StyleBible.js';
 import { introCinematic } from './ui/Intro.js';
 
-const GAME_BUILD_VERSION = "v9.9.8";
-const GAME_BUILD = Object.freeze({ version: GAME_BUILD_VERSION, status: "PI_ACCEPTED_FROZEN", sha: "source-dev", builtAt: "source" });
+const GAME_BUILD_VERSION = "v9.10.0";
+const GAME_BUILD = Object.freeze({ version: GAME_BUILD_VERSION, status: "PI_REVIEW_REQUIRED", sha: "source-dev", builtAt: "source" });
 if (typeof window !== "undefined") {
   window.__GAME_BUILD__ = window.__GAME_BUILD__ || GAME_BUILD;
   console.info("[GAME BUILD] " + window.__GAME_BUILD__.version + " " + window.__GAME_BUILD__.sha);
@@ -105,7 +106,7 @@ class Game {
     this.chibiImages = {};
     ['yu', 'shakira', 'sandra'].forEach(id => {
       const img = new Image();
-      img.src = `assets/chibi_${id}_clean.png`;
+      img.src = CHARACTERS[id].cleanChibi;
       this.chibiImages[id] = img;
     });
 
@@ -158,6 +159,7 @@ class Game {
       }
       // Playing: Level Intro skip or Pause toggle
       else if (this.state === 'PLAYING') {
+        hud.usingKeyboard = true;
         if (this.levelIntroTimer > 0) {
           this.levelIntroTimer = 0;
           return;
@@ -220,6 +222,7 @@ class Game {
       const scaleY = this.vh / rect.height;
       const mx = (e.clientX - rect.left) * scaleX;
       const my = (e.clientY - rect.top) * scaleY;
+      if (this.state === 'PLAYING' && this.levelIntroTimer <= 0 && my > this.vh * 0.55) hud.usingKeyboard = false;
 
       if (this.activePointers.has(e.pointerId)) {
         const info = this.activePointers.get(e.pointerId);
@@ -294,6 +297,7 @@ class Game {
 
   handlePointerDown(mx, my, e) {
     audio.ensureContext();
+    if (e?.pointerType === 'touch') hud.usingKeyboard = false;
 
     // If Style Bible is open
     if (styleBibleUI.isOpen) {
@@ -553,6 +557,8 @@ class Game {
     this.player = new Player(this.selectedCharId);
     this.pm.reset();
     this.level.buildLevelGeometry();
+    this.furthestStage = 0;
+    this.routeLineTimer = 0;
     this.camera.setBounds(0, this.level.totalLength, 0, 200);
     this.camera.setTarget(this.player);
     this.camera.setZoom(1.0);
@@ -652,6 +658,11 @@ class Game {
       this.camera.update(dt);
       this.level.update(dt, this.player, this.camera);
       this.pm.update(dt, this.player);
+      const stage = this.level.getCurrentStage(this.player.x);
+      if (stage.id > this.furthestStage) {
+        this.furthestStage = stage.id;
+        this.routeLineTimer = 3.6;
+      }
 
       // v9.9.4: first entry into the Boss arena starts a fixed-camera Final Battle cinematic.
       if (!this.finalBossIntroDone && !this.finalBossIntroStarted && !this.boss.isDead && this.player.x >= 14750) {
@@ -707,6 +718,8 @@ class Game {
       }
       if (this.milestoneBannerTimer > 0) {
         this.milestoneBannerTimer -= dt;
+      } else if (!hud.cutinActive && this.routeLineTimer > 0) {
+        this.routeLineTimer -= dt;
       }
 
       // Check Projectile Collisions
@@ -1015,9 +1028,9 @@ updateVictoryRun(dt) {
 
         // Trigger dialogue bubbles – character-specific lines!
         const dialogues = [
-          { id: 'yu',     text: '呼……眼鏡差點歪掉，但路通了！', color: '#29B6F6', delay: 0.1 },
-          { id: 'shakira', text: '太棒了！大家快跟上，還差最後幾十秒！', color: '#CE93D8', delay: 0.9 },
-          { id: 'sandra', text: '平底鍋都快炒焦啦，最後衝刺衝啊——！', color: '#FF7043', delay: 1.7 }
+          { id: 'yu', text: '一、二、三。好，人都到了。', color: '#29B6F6', delay: 0.1 },
+          { id: 'shakira', text: '誰的蛋餅加辣？我等等回去拿。', color: '#CE93D8', delay: 0.9 },
+          { id: 'sandra', text: '我的！先打卡，鍋還熱著呢。', color: '#FF7043', delay: 1.7 }
         ];
         this._scheduledDialogues = dialogues;
         this._dialogueElapsed = 0;
@@ -1540,7 +1553,12 @@ updateVictoryRun(dt) {
     for (let proj of projectiles.projectiles) {
       if (proj.isPlayer) continue;
       if (proj.armedAfter > 0) continue;
-      if (Math.hypot(proj.x - p.x, proj.y - (p.y - 35)) < proj.width + 22) {
+      const dx = proj.x - p.x;
+      const dy = proj.y - (p.y - 35);
+      const hitsPlayer = proj.attackType === 'vine_whip'
+        ? Math.abs(dx) < proj.width / 2 + 18 && Math.abs(dy) < proj.height / 2 + 18
+        : Math.hypot(dx, dy) < (proj.type === 'dream_bubble' ? proj.width / 2 : proj.width) + 22;
+      if (hitsPlayer) {
         if (proj.sourceMonster === 'boss_flower') {
           this._bossHazardHitUntil = this._bossHazardHitUntil || {};
           const hazardKey = proj.attackType || proj.type;
@@ -1633,7 +1651,7 @@ updateVictoryRun(dt) {
     } else {
       if (this.state === 'VICTORY') {
         window.__VISIBLE_HERO_IDS__ = [this.player.id];
-        hud.render(this.ctx, this.player, this.boss, this.level, this.camera);
+        hud.render(this.ctx, this.player, this.boss, this.level, this.camera, false);
         if (this.instructionsOpen) this.renderInstructionsOverlay();
         styleBibleUI.render(this.ctx, this.vw, this.vh);
         return;
@@ -1658,7 +1676,7 @@ updateVictoryRun(dt) {
 
       // 3. Screen-Space HUD & UI. Final Battle intro uses its own cinematic overlay only.
       if (this.state !== 'FINAL_BOSS_INTRO') {
-        hud.render(this.ctx, this.player, this.boss, this.level, this.camera);
+        hud.render(this.ctx, this.player, this.boss, this.level, this.camera, this.state === 'PLAYING' && this.levelIntroTimer <= 0);
       }
 
       if (this.state === 'FINAL_BOSS_INTRO') {
@@ -1666,8 +1684,10 @@ updateVictoryRun(dt) {
       }
 
       // Commuter Resonance Floating Milestone Banner
-      if (this.milestoneBannerTimer > 0 && this.milestoneBanner) {
+      if (this.state === 'PLAYING' && this.milestoneBannerTimer > 0 && this.milestoneBanner && !hud.cutinActive) {
         this.renderMilestoneBanner(this.milestoneBanner);
+      } else if (this.state === 'PLAYING' && this.routeLineTimer > 0 && !this.bossArenaLocked && !hud.cutinActive) {
+        this.renderRouteLine();
       }
 
       // Level Entrance 3.0s Intro Banner
@@ -1801,7 +1821,7 @@ updateVictoryRun(dt) {
 
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
     ctx.font = '12px sans-serif';
-    ctx.fillText('鏡頭鎖定・倒數暫停・決戰準備', this.vw / 2, this.vh - 26);
+    ctx.fillText('花瓣全落在這扇門前。門開了，後面的人才能進來。', this.vw / 2, this.vh - 26);
     ctx.restore();
   }
 
@@ -2044,7 +2064,7 @@ updateVictoryRun(dt) {
 
     ctx.fillStyle = '#B0BEC5';
     ctx.font = '13px sans-serif';
-    ctx.fillText('寫實立繪與高解析 Q 版 Chibi 對比・每位英雄具備專屬小招與 Anime 大招', this.vw / 2, 75);
+    ctx.fillText('誰先去找花瓣的源頭？另外兩人在松德門口會合。', this.vw / 2, 75);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = this.difficultyMode === 'chill' ? '#80CBC4' : '#FF8A80';
@@ -2062,9 +2082,9 @@ updateVictoryRun(dt) {
       const isSelected = this.selectedCharId === h.id;
 
       // Card Background
-      ctx.fillStyle = isSelected ? 'rgba(33, 150, 243, 0.25)' : 'rgba(255, 255, 255, 0.05)';
+      ctx.fillStyle = isSelected ? h.colors.bgGlow : 'rgba(255, 255, 255, 0.05)';
       ctx.fillRect(cardX, cardY, cardW, cardH);
-      ctx.strokeStyle = isSelected ? '#00E5FF' : 'rgba(255, 255, 255, 0.2)';
+      ctx.strokeStyle = isSelected ? h.colors.secondary : 'rgba(255, 255, 255, 0.2)';
       ctx.lineWidth = isSelected ? 3 : 1;
       ctx.strokeRect(cardX, cardY, cardW, cardH);
 
@@ -2145,41 +2165,70 @@ updateVictoryRun(dt) {
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    const cx = this.vw / 2;
-    const cy = this.vh / 2 - 40;
-    const bannerW = 680;
-    const bannerH = 130;
-
-    // Dark high-tech card
-    ctx.fillStyle = 'rgba(10, 16, 30, 0.94)';
-    ctx.strokeStyle = '#00E5FF';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(cx - bannerW / 2, cy - bannerH / 2, bannerW, bannerH, 12);
-    else ctx.rect(cx - bannerW / 2, cy - bannerH / 2, bannerW, bannerH);
-    ctx.fill();
-    ctx.stroke();
-
-    // Top gold indicator
-    ctx.fillStyle = '#FFD54F';
-    ctx.fillRect(cx - bannerW / 2 + 10, cy - bannerH / 2 + 4, bannerW - 20, 4);
-
+    // A morning-shift ticket doubles as the route map.
+    ctx.translate(this.vw / 2 - 285, this.vh / 2 - 112);
+    ctx.fillStyle = '#FAF1D9';
+    ctx.fillRect(0, 0, 570, 178);
+    ctx.fillStyle = '#183E43';
+    ctx.fillRect(0, 0, 134, 178);
+    ctx.fillStyle = '#F5D79E';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 28px "PingFang SC", sans-serif';
-    ctx.shadowColor = '#00E5FF';
-    ctx.shadowBlur = 14;
-    ctx.fillText('⏰ 07:57:00 捷運信義線 通勤大作戰 START！', cx, cy - 12);
+    ctx.font = 'bold 16px "Microsoft JhengHei", sans-serif';
+    ctx.fillText('晨班通勤票', 67, 43);
+    ctx.font = 'bold 29px monospace';
+    ctx.fillText('07:57', 67, 91);
+    ctx.font = '13px sans-serif';
+    ctx.fillText('08:00 前打卡', 67, 145);
+    ctx.strokeStyle = '#C4AD84';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.moveTo(142, 4);
+    ctx.lineTo(142, 174);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#173D42';
+    ctx.font = 'bold 24px "Microsoft JhengHei", sans-serif';
+    ctx.fillText('象山出發，松德會合', 162, 41);
+    ctx.fillStyle = '#985943';
+    ctx.fillRect(186, 72, 336, 2);
+    ctx.textAlign = 'center';
+    STAGES.forEach((stage, i) => {
+      const x = 186 + i * 84;
+      ctx.beginPath();
+      ctx.arc(x, 73, i === 0 ? 6 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? '#A24239' : '#537367';
+      ctx.fill();
+      ctx.fillStyle = '#334C47';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(stage.stop, x, 98);
+    });
+    ctx.fillStyle = '#233E40';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(this.player.charConfig.routeLines[0], 354, 131, 392);
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#596D68';
+    ctx.fillText(hud.usingKeyboard ? '方向鍵移動　空白鍵跳躍　S 攻擊　／　按鍵出發' : '左手移動，右手跳躍或攻擊　／　點一下出發', 354, 159);
+    ctx.restore();
+  }
 
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#FFD54F';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.fillText('距離 08:00:00 松德院區打卡僅剩 3 分鐘！擊潰阻截怪獸前進！', cx, cy + 22);
-
-    ctx.fillStyle = '#80D8FF';
+  renderRouteLine() {
+    const ctx = this.ctx;
+    const hero = this.player.charConfig;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, this.routeLineTimer * 4);
+    ctx.fillStyle = 'rgba(16, 43, 46, 0.91)';
+    ctx.fillRect(16, 89, 300, 55);
+    ctx.fillStyle = hero.colors.secondary;
+    ctx.fillRect(16, 89, 4, 55);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#F3D8A1';
     ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('[點擊螢幕或按任意鍵立即出發 ⏩]', cx, cy + 48);
-
+    ctx.fillText(STAGES[this.furthestStage].stop + '　／　' + hero.name, 30, 109);
+    ctx.fillStyle = '#FFF8E9';
+    ctx.font = '15px sans-serif';
+    ctx.fillText(hero.routeLines[this.furthestStage], 30, 132, 275);
     ctx.restore();
   }
 
@@ -2319,22 +2368,22 @@ function debugRuntime() {
       phase2Hp: BOSS_CONFIG.phase2Hp,
       patternMethods: Object.fromEntries(bossMethods.map((name) => [name, typeof Boss.prototype[name] === "function"]))
     },
-    yu: { runAssetIds: ["08", "09", "10", "11", "12", "13"], speed: CHARACTERS.yu.stats.speed, skillDamage: 18, skillCooldown: 0.10, ultWaves: 3, ultFronts: 12, ultDamage: 516, ultCooldown: 6.0 },
+    yu: { runAssetIds: ["08", "09", "10", "11", "12", "13"], speed: CHARACTERS.yu.stats.speed, skillDamage: CHARACTERS.yu.skill.damage, skillCooldown: CHARACTERS.yu.skill.cooldown, ultWaves: 3, ultFronts: 12, ultDamage: 516, ultCooldown: 6.0 },
     shakira: { speed: CHARACTERS.shakira.stats.speed, skillDamage: 40, skillProjectiles: 2, skillCooldown: 0.40, ultWaves: 3, ultEggs: 21, ultDamage: 483, ultCooldown: 6.0 },
     victory: { worldSelectedPlayerRenderCount: 1, worldCompanionRenderCount: 2, worldTotalHeroRenders: 3, finalResultHeroRenders: 1, duplicateSelectedPlayer: false },
-    bossDensity: { phase1Interval: 0.82, phase2Interval: 0.36, phase1Cap: 28, phase2Cap: 56 },
+    bossDensity: { phase1Interval: BOSS_CONFIG.phase1.attackCooldown, phase2MinInterval: BOSS_CONFIG.phase2.attackCooldown, chillPhase2MinInterval: BOSS_CONFIG.phase2.chillAttackCooldown, phase1Cap: 28, phase2Cap: 56 },
     sandra: { speed: CHARACTERS.sandra.stats.speed, skillDamage: 60, skillCooldown: 0.40, ultDamage: 560, ultCooldown: 7.5 }
   };
   if (window.__RUNTIME_QA__) {
     const failures = [];
     if (build.version !== GAME_BUILD_VERSION) failures.push("version=" + build.version);
-    if (CHARACTERS.sandra.ult.phase1ProjectileDamage !== 30) failures.push("Sandra P1 damage");
+    if (CHARACTERS.sandra.ult.phase1ProjectileDamage !== 40) failures.push("Sandra P1 damage");
     if (CHARACTERS.sandra.ult.phase2ProjectileDamage !== 40) failures.push("Sandra P2 damage");
     if (CHARACTERS.sandra.ult.phase2ProjectileCount !== 14) failures.push("Sandra count");
-    if (BOSS_CONFIG.phase2Hp !== 3050) failures.push("Boss phase2Hp");
+    if (BOSS_CONFIG.phase1Hp !== 2800 || BOSS_CONFIG.phase2Hp !== 2400) failures.push("Boss HP");
     for (const name of bossMethods) if (typeof Boss.prototype[name] !== "function") failures.push("Boss." + name);
     if (failures.length) console.error("RUNTIME_VERSION_SKEW_DETECTED", failures, result);
-    else console.info("[RUNTIME QA] v9.8.4 contract PASS", result);
+    else console.info("[RUNTIME QA] " + build.version + " PASS", result);
   }
   return result;
 }

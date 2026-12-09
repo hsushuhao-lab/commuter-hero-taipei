@@ -147,8 +147,8 @@ test('Menu button "🎬 開篇序幕" restarts opening cinematic and sets state 
   const game = new Game();
   game.state = 'MENU';
 
-  // Click replay intro button (x: 480, y: 426)
-  game.handlePointerDown(480, 426, { pointerId: 1 });
+  const button = game.getMenuButtonRects().story;
+  game.handlePointerDown(button.x + button.w / 2, button.y + button.h / 2, { pointerId: 1 });
   assert.strictEqual(game.state, 'OPENING');
   assert.strictEqual(introCinematic.isActive, true);
 });

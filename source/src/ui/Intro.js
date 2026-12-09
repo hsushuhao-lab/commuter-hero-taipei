@@ -9,7 +9,7 @@ import { audio } from '../engine/Audio.js';
 const SHOT_STARTS = [0, 1.8, 4.3, 6.5, 8.8, 10.6];
 const SHOT_ENDS = [1.8, 4.3, 6.5, 8.8, 10.6, 13.5];
 const HEROES = [
-  { id: 'yu', name: '禹志晨｜通勤醫師', color: '#00B0FF' },
+  { id: 'yu', name: '禹志晨｜松德專案管理師', color: '#007BA6' },
   { id: 'shakira', name: '夏奇拉｜蛋醬宅男', color: '#8E24AA' },
   { id: 'sandra', name: '珊卓澎｜海鸚廚娘', color: '#D84315' }
 ];
@@ -35,7 +35,7 @@ export class IntroCinematic {
     this.backgrounds = {
       station: this.loadImage('assets/bg_station.jpg'),
       lane: this.loadImage('assets/bg_lane.jpg'),
-      park: this.loadImage('assets/bg_hulin_park.jpg'),
+      park: this.loadImage('assets/bg_hulin_rain.jpg'),
       hospital: this.loadImage('assets/bg_hospital.jpg')
     };
     this.heroImgs = {
@@ -336,7 +336,7 @@ export class IntroCinematic {
       this.drawContain(ctx, this.monsterImgs[key], x, bottom + jump, size, size, appearance);
     });
     if (local > 1.3) this.drawAmbushProjectiles(ctx, vw, vh, local - 1.3);
-    this.drawCaption(ctx, '晨霧異變', '', vw, 57, '#7A164F');
+    this.drawCaption(ctx, '花瓣逆著風，飄到了象山。', '街上的人，一個接一個打起瞌睡。', vw, 57, '#7A164F');
   }
 
   drawAmbushProjectiles(ctx, vw, vh, time) {
@@ -384,7 +384,7 @@ export class IntroCinematic {
     this.drawCaption(
       ctx,
       '夢影巨花王',
-      '在夢的花園裡，最美的夢，也是最危險的陷阱。',
+      '松德門前，最後一盞燈也快熄了。',
       vw,
       68,
       '#7A164F'

@@ -238,9 +238,9 @@ export const BOSS_CONFIG = {
   id: 'boss_flower_king',
   name: '夢影巨花王',
   title: '晨霧夢境的支配者',
-  maxHp: 3600,          // Phase 1 Max HP = 3600 (v9.7.1)
-  phase1Hp: 3600,       // v9.7.1: Phase 1 獨立血條 (3600 HP, 2800 * 1.28)
-  phase2Hp: 3050,       // v9.7.2: Phase 2 clear-time recovery target (Total = 6650 HP)
+  maxHp: 2800,
+  phase1Hp: 2800,
+  phase2Hp: 2400,
   transformDuration: 2.8, // 2.8s 變身無敵
   width: 260,
   height: 280,
@@ -281,7 +281,8 @@ export const BOSS_CONFIG = {
   phase2: {
     name: '夢影巨花王・狂暴盛開態',
     bannerText: 'PHASE 2：狂暴盛開！「現在……沒有人能逃離我的夢境！！」',
-    attackCooldown: 0.36, // v9.7.1: faster attack cadence
+    attackCooldown: 0.48, // Fastest regular volley, approached as Phase 2 HP falls
+    chillAttackCooldown: 0.64,
     petalDamage: 32,        // v9.7.1: 20 * 1.5 = 30
     petalCount: 18,         // 360° 16-way crimson petal storm
     petalSpeed: 405,        // px/s

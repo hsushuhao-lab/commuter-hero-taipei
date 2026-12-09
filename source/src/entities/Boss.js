@@ -35,8 +35,8 @@ export class Boss {
     this.width = this.config.width;
     this.height = this.config.height;
 
-    this.hp = this.config.phase1Hp || 3600;
-    this.maxHp = this.config.phase1Hp || 3600;
+    this.hp = this.config.phase1Hp;
+    this.maxHp = this.hp;
     this.phase = 1; // 1 or 2
     this.phase2Triggered = false;
 
@@ -375,11 +375,13 @@ export class Boss {
         this.isTransforming = false;
         this.phase = 2;
         this.phase2Triggered = true;
-        this.hp = this.config.phase2Hp || 3050;
-        this.maxHp = this.config.phase2Hp || 3050;
+        this.hp = this.config.phase2Hp;
+        this.maxHp = this.hp;
         this.roarTimer = 0;
         this.attackTimer = 1.2;
-        particles.emitFloatingText(this.x, this.y - 240, '⚡ 狂暴盛開態！HP 3050', '#FF1744');
+        this.patternStep = 0;
+        this.patternTimer = 1.2;
+        particles.emitFloatingText(this.x, this.y - 240, '狂暴盛開！', '#FF1744');
       }
       return; // 100% frozen during transform!
     }
@@ -510,14 +512,17 @@ export class Boss {
         if (step === 0 || step === 2) this.firePetalBarrage(player);
         else if (step === 1) this.launchDreamBubbles(player);
         else this.queueVineWhip(player);
-        this.patternTimer = this.phase === 2 ? 0.36 : 0.82;
+        this.patternTimer = currentConfig.attackCooldown;
       } else {
         if (step === 0) this.firePetalBarrage(player);
         else if (step === 1) this.launchDreamBubbles(player);
         else if (step === 2) this.queueVineWhip(player);
         else if (step === 3) this.fireCrossfire(player);
         else { this.activeTelegraphs.push({ type: 'bloom_burst', x: this.x, y: this.y - 120, angle: Math.atan2(player.y - (this.y - 120), player.x - this.x), timer: 0.55, maxTimer: 0.55, onExecute: () => this.triggerBloomBurst(player) }); audio.playTelegraph(); }
-        this.patternTimer = step === 4 ? 0.50 : 0.36;
+        const fastest = window.__GAME_MODE__ === 'CHILL' ? currentConfig.chillAttackCooldown : currentConfig.attackCooldown;
+        const interval = fastest + (this.config.phase1.attackCooldown - fastest) * (this.hp / this.maxHp);
+        // Give the bloom's 0.55s warning time to resolve before the next volley.
+        this.patternTimer = step === 4 ? interval + 0.20 : interval;
       }
       this.patternStep++;
     }
@@ -862,13 +867,15 @@ export class Boss {
     this.emitVisualOnlyLayer("vine_afterimage");
     this.emitVisualOnlyLayer("ground_leaf_wave");
     const phase2 = this.phase === 2;
-    const count = phase2 ? 3 : 2;
+    const lanes = phase2 ? [0, 88, 46] : [0, 72];
     const damage = phase2 ? 42 : 20;
-    const telegraph = phase2 ? 0.33 : 0.45;
-    this.activeTelegraphs.push({ type: 'vine_whip', x: this.x + this.facing * 90, y: this.y - 28, dir: this.facing, count, timer: telegraph, maxTimer: telegraph, onExecute: () => {
-      for (let i = 0; i < count; i++) {
-        const y = this.y - 28 - (phase2 ? [0, 88, 46][i] : i * 72);
-        projectiles.spawn({ isPlayer: false, type: 'vine', x: this.x + this.facing * 90, y, vx: this.facing * 260, vy: 0, width: 115, height: 34, damage, life: 0.55, armedAfter: 0.30, telegraphShown: true, sourceMonster: 'boss_flower', attackPhase: this.phase, attackType: 'vine_whip' });
+    const telegraph = phase2 ? 0.42 : 0.50;
+    const dir = this.facing;
+    const x = this.x + dir * 90;
+    const laneYs = lanes.map(offset => this.y - 28 - offset);
+    this.activeTelegraphs.push({ type: 'vine_whip', x, dir, laneYs, timer: telegraph, maxTimer: telegraph, onExecute: () => {
+      for (const y of laneYs) {
+        projectiles.spawn({ isPlayer: false, type: 'vine', x, y, vx: dir * 260, vy: 0, width: 115, height: 34, damage, life: 0.55, armedAfter: 0.30, telegraphShown: true, sourceMonster: 'boss_flower', attackPhase: this.phase, attackType: 'vine_whip' });
       }
       audio.playBossRoar();
     }});
@@ -1745,11 +1752,10 @@ export class Boss {
         ctx.shadowBlur = 10;
         ctx.lineWidth = 5 + progress * 3;
         ctx.setLineDash([16, 10]);
-        for (let i = 0; i < tg.count; i++) {
-          const offset = i === 0 ? 0 : (i === 1 ? 88 : 46);
+        for (const y of tg.laneYs) {
           ctx.beginPath();
-          ctx.moveTo(tg.x, tg.y + offset);
-          ctx.lineTo(tg.x + tg.dir * 360, tg.y + offset);
+          ctx.moveTo(tg.x, y);
+          ctx.lineTo(tg.x + tg.dir * 210, y);
           ctx.stroke();
         }
       }

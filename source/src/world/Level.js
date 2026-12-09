@@ -23,6 +23,7 @@ import { projectiles } from '../entities/Projectiles.js';
 export const STAGES = [
   { 
     id: 0, 
+    stop: '象山站',
     name: 'Scene 1: 象山捷運站 2 號出口', 
     subtitle: '晨光微曦・遠眺台北 101',
     startX: 0, 
@@ -35,6 +36,7 @@ export const STAGES = [
   },
   { 
     id: 1, 
+    stop: '信義街巷',
     name: 'Scene 2: 信義街廓／巷弄通勤段', 
     subtitle: '信義街巷・晨光永和豆漿',
     startX: 3500, 
@@ -47,11 +49,12 @@ export const STAGES = [
   },
   { 
     id: 2, 
+    stop: '虎林公園',
     name: 'Scene 3: 虎林公園綠帶雨景段', 
     subtitle: '雨中虎林公園・晨雨薄霧',
     startX: 7000, 
     endX: 10500, 
-    bg: 'assets/bg_hulin_park.jpg', 
+    bg: 'assets/bg_hulin_rain.jpg',
     rain: 1.0, 
     skyTop: '#1C2E3D',
     skyBottom: '#80DEEA',
@@ -59,6 +62,7 @@ export const STAGES = [
   },
   { 
     id: 3, 
+    stop: '松德路坡道',
     name: 'Scene 4: 前往松德的坡道段', 
     subtitle: '松德路爬坡段・石牆護欄',
     startX: 10500, 
@@ -71,6 +75,7 @@ export const STAGES = [
   },
   { 
     id: 4, 
+    stop: '松德院區',
     name: 'Scene 5: 松德院區', 
     subtitle: '松德正門・夢影巨花王決戰・院內大廳',
     startX: 14000, 
@@ -90,8 +95,6 @@ export class Level {
     this.totalLength = 18000;
     this.monsters = [];
     this.bgImages = {};
-    this.phase2PredatorTriggered = false;
-    this.telegraphStaggerTimer = 0;
 
     this.loadBackgrounds();
     this.buildLevelGeometry();
@@ -158,6 +161,8 @@ export class Level {
   buildLevelGeometry() {
     this.pm.reset();
     this.monsters = [];
+    this.phase2PredatorTriggered = false;
+    this.telegraphStaggerTimer = 0;
 
     const groundY = 560;
 
@@ -422,14 +427,14 @@ export class Level {
     }
 
     // Check 30 coins trigger -> Predator Mode (Attack Phase II)
-    if (player && player.coins >= 30 && !this.phase2PredatorTriggered) {
+    if (window.__GAME_MODE__ !== 'CHILL' && player.coins >= 30 && !this.phase2PredatorTriggered) {
       this.triggerPhase2Predator(player);
     }
 
     this.telegraphStaggerTimer = Math.max(0, this.telegraphStaggerTimer - dt);
-    const phase2 = player.coins >= 30;
-    const attackerLimit = phase2 ? 3 : 2;
-    const rangedLimit = phase2 ? 2 : 1;
+    const lateHunt = this.phase2PredatorTriggered && curStage.id >= 3;
+    const attackerLimit = lateHunt ? 3 : 2;
+    const rangedLimit = lateHunt ? 2 : 1;
     const projectilePressureLimit = 3;
     const hostileProjectileCount = projectiles.projectiles.filter(p => !p.isPlayer).length;
     const visible = this.monsters
@@ -439,6 +444,7 @@ export class Level {
     let rangedCount = [...permitted].filter(m => m.config.type === 'ranged' || m.config.type === 'flying').length;
     for (const monster of visible) {
       if (permitted.size >= attackerLimit) break;
+      if (permitted.has(monster)) continue;
       const ranged = monster.config.type === 'ranged' || monster.config.type === 'flying';
       if (ranged && (rangedCount >= rangedLimit || hostileProjectileCount >= projectilePressureLimit)) continue;
       permitted.add(monster);
@@ -465,38 +471,7 @@ export class Level {
   triggerPhase2Predator(player) {
     this.phase2PredatorTriggered = true;
 
-    // Spawn Phase 2 Predator Reinforcements (rear, front, air, and intercept pressure)
-    // Rear pursuers: spawn behind player to prevent easy continuous retreat
-    const rearX = Math.max(100, player.x - 420);
-    this.spawnMonsterOnGround('obsidian', rearX);
-    this.spawnFlyingMonster('grape', Math.max(100, player.x - 300), 220);
-
-    // Front ground blocker and aerial harassment
-    this.spawnMonsterOnGround('blue', player.x + 420);
-    this.spawnFlyingMonster('pink', player.x + 450, 210);
-
-    // S3 Reinforcements (7000 ~ 10500)
-    this.spawnMonsterOnPlatform('red', 7850);
-    this.spawnMonsterOnGround('ice', 8900);
-    this.spawnFlyingMonster('grape', 9200, 210);
-    this.spawnMonsterOnPlatform('obsidian', 9980);
-    this.spawnMonsterOnGround('blue', 10300);
-
-    // S4 Reinforcements (10500 ~ 14000)
-    this.spawnMonsterOnPlatform('blue', 10750);
-    this.spawnMonsterOnPlatform('red', 11350);
-    this.spawnFlyingMonster('grape', 11800, 230);
-    this.spawnMonsterOnPlatform('yellow', 12350);
-    this.spawnMonsterOnGround('ice', 12700);
-    this.spawnMonsterOnPlatform('red', 13000);
-    this.spawnFlyingMonster('pink', 13600, 220);
-
-    // S5 Forecourt Reinforcements (14000 ~ 14800)
-    this.spawnMonsterOnPlatform('obsidian', 14180);
-    this.spawnMonsterOnGround('ice', 14500);
-    this.spawnFlyingMonster('grape', 14650, 210);
-
-    // Assign a tactical role and apply one authoritative transition after all monsters exist.
+    // Change the tactics of the commuters already on the route.
     let flankSide = -1;
     for (let m of this.monsters) {
       if (m.isDead) continue;
@@ -518,7 +493,8 @@ export class Level {
     const vw = camera.viewportWidth;
     const vh = camera.viewportHeight;
     const camX = camera.x;
-    const overlap = 800; // v9.2: 800px 寬幅無縫過渡帶，消弭硬切線
+    const overlap = 800;
+    const viewCenter = camX + vw / 2;
 
     // -------------------------------------------------------------
     // 1. Base Sky Atmosphere Gradient (World Coordinates Blended)
@@ -531,38 +507,18 @@ export class Level {
     ctx.fillRect(0, 0, vw, vh);
 
     // -------------------------------------------------------------
-    // 2. World-Space Far Layer (Parallax 0.20x per Stage)
+    // 2. Pan across each landscape at its original aspect ratio. Only the incoming
+    // scene fades; the outgoing one stays opaque underneath it.
     // -------------------------------------------------------------
     for (let stg of STAGES) {
-      const stageStart = stg.startX - overlap;
-      const stageEnd = stg.endX + overlap;
-      if (camX + vw < stageStart || camX > stageEnd) continue;
-
-      // Smooth crossfade alpha across 800px boundary
-      let alpha = 1.0;
-      if (camX < stg.startX) {
-        alpha = Math.max(0, (camX + vw - stg.startX) / overlap);
-      } else if (camX + vw > stg.endX) {
-        alpha = Math.max(0, (stg.endX + overlap - camX) / overlap);
-      }
-      alpha = Math.max(0, Math.min(1.0, alpha));
+      if (viewCenter < stg.startX - overlap / 2 || viewCenter > stg.endX + overlap / 2) continue;
+      const blend = Math.min(1, (viewCenter - stg.startX + overlap / 2) / overlap);
 
       const img = this.bgImages[stg.id];
       if (img && img.complete && img.naturalWidth > 0) {
         ctx.save();
-        ctx.globalAlpha = alpha;
-
-        // Far layer: Anchored to stage world origin, scrolls at 0.20x
-        // Width covers the stage viewport span without repeating or stretching
-        const parallaxFactor = 0.20;
-        const stageScreenOffset = (stg.startX - camX * parallaxFactor);
-        const drawWidth = 1920;
-        const drawHeight = vh;
-
-        // Draw image aligned with stage world coordinate
-        ctx.drawImage(img, stageScreenOffset % drawWidth - drawWidth, 0, drawWidth, drawHeight);
-        ctx.drawImage(img, stageScreenOffset % drawWidth, 0, drawWidth, drawHeight);
-        ctx.drawImage(img, stageScreenOffset % drawWidth + drawWidth, 0, drawWidth, drawHeight);
+        ctx.globalAlpha = stg.id === 0 ? 1 : blend * blend * (3 - 2 * blend);
+        this.drawLandscape(ctx, img, vw, vh, (viewCenter - stg.startX) / (stg.endX - stg.startX));
 
         // Stage atmospheric tint
         ctx.fillStyle = stg.tint;
@@ -640,11 +596,7 @@ export class Level {
         const interiorAlpha = Math.min(1.0, Math.max(0, (camX - 16300) / 700));
         ctx.save();
         ctx.globalAlpha = interiorAlpha;
-        const parallaxFactor = 0.20;
-        const interiorOffset = (16500 - camX * parallaxFactor);
-        const drawWidth = 1920;
-        ctx.drawImage(interiorImg, interiorOffset % drawWidth, 0, drawWidth, vh);
-        ctx.drawImage(interiorImg, interiorOffset % drawWidth - drawWidth, 0, drawWidth, vh);
+        this.drawLandscape(ctx, interiorImg, vw, vh, (viewCenter - 16500) / 1500);
 
         // Warm modern hospital indoor lighting
         ctx.fillStyle = 'rgba(255, 249, 196, 0.08)';
@@ -678,20 +630,6 @@ export class Level {
       ctx.fillText('捷運象山站 2號出口', exitScreenX + 90, 268);
       ctx.font = '9px sans-serif';
       ctx.fillText('Xiangshan Exit 2', exitScreenX + 90, 282);
-
-      // Start Mini Location Banner (Non-intrusive, placed at start)
-      ctx.fillStyle = 'rgba(18, 24, 38, 0.88)';
-      ctx.fillRect(exitScreenX - 30, 130, 240, 56);
-      ctx.strokeStyle = '#00E676';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(exitScreenX - 30, 130, 240, 56);
-      ctx.fillStyle = '#69F0AE';
-      ctx.font = 'bold 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🏁 START 起點', exitScreenX + 90, 150);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 15px sans-serif';
-      ctx.fillText('象山捷運站 2 號出口', exitScreenX + 90, 172);
 
       // Direction Guide Post: "往松德院區 ▶"
       const guideX = 420 - camX;
@@ -781,5 +719,13 @@ export class Level {
       if (m.x + 80 < camera.x || m.x - 80 > camera.x + camera.viewportWidth) continue;
       m.render(ctx);
     }
+  }
+
+  drawLandscape(ctx, image, vw, vh, progress) {
+    const scale = Math.max(vw / image.naturalWidth, vh / image.naturalHeight) * 1.12;
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const pan = Math.max(0, Math.min(1, progress));
+    ctx.drawImage(image, (vw - width) * pan, (vh - height) / 2, width, height);
   }
 }
